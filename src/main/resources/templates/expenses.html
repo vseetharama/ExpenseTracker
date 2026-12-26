@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:attr="data-show-form=${showForm}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Spendwise — Expense Tracker</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script defer th:src="@{/js/app.js}"></script>
+</head>
+<body>
+<aside class="sidebar">
+    <a class="brand" th:href="@{/expenses}"><span class="brand-mark">s</span> spendwise</a>
+    <p class="nav-caption">WORKSPACE</p>
+    <a class="nav-link active" th:href="@{/expenses}"><span>◈</span> Dashboard</a>
+    <div class="sidebar-note">
+        <span class="note-spark">✦</span>
+        <p>A little clarity<br>goes a long way.</p>
+    </div>
+</aside>
+
+<main class="main-content">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">YOUR PERSONAL FINANCE SPACE</p>
+            <h1>Your money, in focus.</h1>
+            <p class="subtitle">A simple snapshot of where it goes.</p>
+        </div>
+        <button class="button button-primary" type="button" data-open-expense>
+            <span aria-hidden="true">＋</span> Add expense
+        </button>
+    </header>
+
+    <section class="stats-grid" aria-label="Expense summary">
+        <article class="stat-card">
+            <div class="stat-label">SPENT THIS MONTH <span class="stat-dot purple"></span></div>
+            <p class="stat-value" th:text="${#numbers.formatDecimal(monthTotal, 1, 2)}">0.00</p>
+            <p class="stat-foot">Current month</p>
+        </article>
+        <article class="stat-card">
+            <div class="stat-label">TRANSACTIONS <span class="stat-dot teal"></span></div>
+            <p class="stat-value" th:text="${expenseCount}">0</p>
+            <p class="stat-foot">All recorded expenses</p>
+        </article>
+        <article class="stat-card">
+            <div class="stat-label">AVERAGE EXPENSE <span class="stat-dot orange"></span></div>
+            <p class="stat-value" th:text="${#numbers.formatDecimal(averageExpense, 1, 2)}">0.00</p>
+            <p class="stat-foot">Across all transactions</p>
+        </article>
+    </section>
+
+    <section class="dashboard-grid">
+        <article class="panel activity-panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Recent activity</h2>
+                    <p class="panel-subtitle">Your latest expenses, all in one place.</p>
+                </div>
+                <label class="search-box">
+                    <span aria-hidden="true">⌕</span>
+                    <input id="expense-search" type="search" placeholder="Search expenses" aria-label="Search expenses">
+                </label>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>DATE</th>
+                        <th>DESCRIPTION</th>
+                        <th>CATEGORY</th>
+                        <th class="amount-cell">AMOUNT</th>
+                        <th><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody id="expense-rows">
+                    <tr th:each="expense : ${expenses}" class="expense-row">
+                        <td class="date-cell" th:text="${#temporals.format(expense.date, 'MMM d, yyyy')}">Dec 26, 2026</td>
+                        <td class="description-cell" th:text="${expense.description}">Lunch</td>
+                        <td><span class="category-pill" th:text="${expense.category}">Food</span></td>
+                        <td class="amount-cell" th:text="${#numbers.formatDecimal(expense.amount, 1, 2)}">12.50</td>
+                        <td class="action-cell">
+                            <form th:action="@{/expenses/{id}/delete(id=${expense.id})}" method="post">
+                                <button class="delete-button" type="submit" th:attr="aria-label='Delete ' + ${expense.description}"
+                                        title="Delete expense">×</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(expenses)}" id="empty-state">
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <span class="empty-icon">✳</span>
+                                <strong>No expenses yet</strong>
+                                <span>Add your first expense to get started.</span>
+                                <button class="text-button" type="button" data-open-expense>Add an expense</button>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+                <p class="no-results" id="no-results" hidden>No matching expenses. Try another search.</p>
+            </div>
+        </article>
+
+        <aside class="panel category-panel">
+            <div>
+                <h2>Spending by category</h2>
+                <p class="panel-subtitle">A breakdown of all time.</p>
+            </div>
+            <div class="category-list">
+                <div class="category-item" th:each="category : ${categoryTotals}">
+                    <div class="category-line">
+                        <span class="category-name"><i class="category-dot"></i><span th:text="${category.name}">Food</span></span>
+                        <span class="category-amount" th:text="${#numbers.formatDecimal(category.amount, 1, 2)}">0.00</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" th:style="'width: ' + ${category.percent} + '%'"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="category-footer">
+                <span>Total tracked</span>
+                <strong th:text="${#numbers.formatDecimal(allTimeTotal, 1, 2)}">0.00</strong>
+            </div>
+        </aside>
+    </section>
+</main>
+
+<dialog class="expense-dialog" id="expense-dialog">
+    <form class="expense-form" th:action="@{/expenses}" th:object="${form}" method="post">
+        <div class="dialog-heading">
+            <div>
+                <p class="eyebrow">MAKE IT COUNT</p>
+                <h2>New expense</h2>
+                <p class="panel-subtitle">Add a little detail to keep your spending clear.</p>
+            </div>
+            <button class="dialog-close" type="button" data-close-expense aria-label="Close">×</button>
+        </div>
+
+        <label class="field-label" for="amount">Amount</label>
+        <div class="amount-input-wrap">
+            <span aria-hidden="true">¤</span>
+            <input id="amount" type="number" step="0.01" min="0.01" th:field="*{amount}" placeholder="0.00" required>
+        </div>
+        <p class="field-error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></p>
+
+        <label class="field-label" for="category">Category</label>
+        <select id="category" th:field="*{category}" required>
+            <option value="" disabled>Choose a category</option>
+            <option th:each="category : ${categories}" th:value="${category}" th:text="${category}">Food</option>
+        </select>
+        <p class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></p>
+
+        <label class="field-label" for="description">Description</label>
+        <input id="description" type="text" th:field="*{description}" maxlength="100"
+               placeholder="What was it for?" required>
+        <p class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
+
+        <div class="dialog-actions">
+            <button class="button button-quiet" type="button" data-close-expense>Cancel</button>
+            <button class="button button-primary" type="submit">Save expense <span aria-hidden="true">→</span></button>
+        </div>
+    </form>
+</dialog>
+</body>
+</html>
